@@ -25,7 +25,7 @@ jobs:
           - kcl/packer
     # NOTE: requires call-kcl-validate.yaml to be merged into
     # github-workflow-templates' main branch first.
-    uses: stuttgart-things/github-workflow-templates/.github/workflows/call-kcl-validate.yaml@15bb803fd72658fda50120f8a566d5594061e6ee # v1.2.0
+    uses: stuttgart-things/github-workflow-templates/.github/workflows/call-kcl-validate.yaml@0c3573cede410d6f5644a2017a88328e4f4951f2 # v3.0.0
     with:
       module-dir: ${{ matrix.module-dir }}
     secrets: inherit # pragma: allowlist secret
