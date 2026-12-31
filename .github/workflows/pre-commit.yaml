@@ -15,11 +15,11 @@ permissions:
 jobs:
   pre-commit:
     name: Pre-commit Hooks
-    uses: stuttgart-things/github-workflow-templates/.github/workflows/call-pre-commit.yaml@15bb803fd72658fda50120f8a566d5594061e6ee # v1.2.0
+    uses: stuttgart-things/github-workflow-templates/.github/workflows/call-pre-commit.yaml@0c3573cede410d6f5644a2017a88328e4f4951f2 # v3.0.0
     with:
       config-path: .pre-commit-config.yaml
-      # v0.119.0 bundles the hadolint static binary on PATH, so the local
+      # The module bundles the hadolint static binary on PATH, so the local
       # `hadolint` (language: system) hook in .pre-commit-config.yaml runs
       # natively in-container — no Docker needed, nothing to skip.
-      linting-module-version: v0.119.0
+      linting-module-version: v1.0.0
     secrets: inherit # pragma: allowlist secret

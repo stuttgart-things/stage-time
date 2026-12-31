@@ -42,6 +42,8 @@ repos:
           - --ignore
           - DL3002   # last USER should not be root
           - --ignore
+          - DL3066   # non-numeric user-id: `USER root` resolves everywhere
+          - --ignore
           - SC1091   # can't follow runtime-sourced files (e.g. cargo env)
   - repo: https://github.com/sirosen/check-jsonschema
     rev: 0.30.0

@@ -36,28 +36,39 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # Only for this job: dagger-for-github does not work with CLI 1.0.
+      - name: Install Dagger
+        shell: bash
+        env:
+          DAGGER_VERSION: "1.0.0"
+        run: |
+          curl -fsSL https://dl.dagger.io/dagger/install.sh | BIN_DIR="$RUNNER_TEMP/bin" DAGGER_VERSION="$DAGGER_VERSION" sh
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Dagger Build and Push (ttl.sh)
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: v0.20.3
-          module: github.com/stuttgart-things/dagger/docker@v0.90.1
-          call: >-
-            build-and-push
-            --source images/packer
-            --dockerfile Dockerfile
-            --repository-name ${{ env.IMAGE }}
-            --registry-url ttl.sh
-            --tag "${{ github.sha }}"
-            --progress plain
-          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        shell: bash
+        env:
+          DAGGER_CLOUD_TOKEN: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/docker@v1.0.0 \
+            build-and-push \
+            --source images/packer \
+            --dockerfile Dockerfile \
+            --repository-name "$IMAGE" \
+            --registry-url ttl.sh \
+            --tag "$GITHUB_SHA"
 
       - name: Scan image with Trivy
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: v0.20.3
-          module: github.com/stuttgart-things/dagger/trivy@v0.90.1
-          call: scan-image --image-ref="ttl.sh/${{ env.IMAGE }}:${{ github.sha }}" --severity="HIGH,CRITICAL" --trivy-version="0.64.1" export --path=/tmp/trivy-scan-report.json
-          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        shell: bash
+        env:
+          DAGGER_CLOUD_TOKEN: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/trivy@v1.0.0 \
+            scan-image \
+            --image-ref "ttl.sh/$IMAGE:$GITHUB_SHA" \
+            --severity HIGH,CRITICAL \
+            --trivy-version 0.64.1 \
+            export --path=/tmp/trivy-scan-report.json
 
       - name: Upload scan report
         uses: actions/upload-artifact@v7
@@ -136,30 +147,41 @@ jobs:
           fi
           echo "${TAG} is free"
 
+      # Only for this job: dagger-for-github does not work with CLI 1.0.
+      - name: Install Dagger
+        shell: bash
+        env:
+          DAGGER_VERSION: "1.0.0"
+        run: |
+          curl -fsSL https://dl.dagger.io/dagger/install.sh | BIN_DIR="$RUNNER_TEMP/bin" DAGGER_VERSION="$DAGGER_VERSION" sh
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Dagger Build and Push (ghcr :sha)
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: v0.20.3
-          module: github.com/stuttgart-things/dagger/docker@v0.90.1
-          call: >-
-            build-and-push
-            --source images/packer
-            --dockerfile Dockerfile
-            --repository-name ${{ env.IMAGE }}
-            --registry-url ${{ env.REGISTRY }}
-            --registry-username env:REGISTRY_USERNAME
-            --registry-password env:REGISTRY_PASSWORD
-            --tag "${{ github.sha }}"
-            --progress plain
-          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        shell: bash
+        env:
+          DAGGER_CLOUD_TOKEN: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/docker@v1.0.0 \
+            build-and-push \
+            --source images/packer \
+            --dockerfile Dockerfile \
+            --repository-name "$IMAGE" \
+            --registry-url "$REGISTRY" \
+            --registry-username env://REGISTRY_USERNAME \
+            --registry-password env://REGISTRY_PASSWORD \
+            --tag "$GITHUB_SHA"
 
       - name: Scan image with Trivy
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: v0.20.3
-          module: github.com/stuttgart-things/dagger/trivy@v0.90.1
-          call: scan-image --image-ref="${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }}" --severity="HIGH,CRITICAL" --trivy-version="0.64.1" export --path=/tmp/trivy-scan-report.json
-          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        shell: bash
+        env:
+          DAGGER_CLOUD_TOKEN: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/trivy@v1.0.0 \
+            scan-image \
+            --image-ref "$REGISTRY/$IMAGE:$GITHUB_SHA" \
+            --severity HIGH,CRITICAL \
+            --trivy-version 0.64.1 \
+            export --path=/tmp/trivy-scan-report.json
 
       - name: Upload scan report
         uses: actions/upload-artifact@v7
@@ -174,59 +196,58 @@ jobs:
       # :<IMAGE_VERSION> is the tag to pin. The step above guarantees it did
       # not already exist, so it is immutable in practice.
       - name: Crane re-tag :sha → :version
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: v0.20.3
-          module: github.com/stuttgart-things/dagger/crane@v0.91.0
-          call: >-
-            copy
-            --source ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }}
-            --target ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.meta.outputs.version }}
-            --source-registry ${{ env.REGISTRY }}
-            --source-username ${{ github.actor }}
-            --source-password env:REGISTRY_PASSWORD
-            --target-registry ${{ env.REGISTRY }}
-            --target-username ${{ github.actor }}
-            --target-password env:REGISTRY_PASSWORD
-          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        shell: bash
+        env:
+          DAGGER_CLOUD_TOKEN: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/crane@v1.0.0 \
+            copy \
+            --source "$REGISTRY/$IMAGE:$GITHUB_SHA" \
+            --target "$REGISTRY/$IMAGE:$VERSION" \
+            --source-registry "$REGISTRY" \
+            --source-username "$REGISTRY_USERNAME" \
+            --source-password env://REGISTRY_PASSWORD \
+            --target-registry "$REGISTRY" \
+            --target-username "$REGISTRY_USERNAME" \
+            --target-password env://REGISTRY_PASSWORD
 
       # A FLOATING alias: "whatever image currently carries this packer
       # binary". Prefixed so it can never be mistaken for an image version --
       # a bare `:1.15.1` used to mean both, which is how a pinned tag came to
       # change underneath its consumers. Nothing should pin this.
       - name: Crane re-tag :sha → :packer-<version>
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: v0.20.3
-          module: github.com/stuttgart-things/dagger/crane@v0.91.0
-          call: >-
-            copy
-            --source ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }}
-            --target ${{ env.REGISTRY }}/${{ env.IMAGE }}:packer-${{ steps.meta.outputs.packer_version }}
-            --source-registry ${{ env.REGISTRY }}
-            --source-username ${{ github.actor }}
-            --source-password env:REGISTRY_PASSWORD
-            --target-registry ${{ env.REGISTRY }}
-            --target-username ${{ github.actor }}
-            --target-password env:REGISTRY_PASSWORD
-          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        shell: bash
+        env:
+          DAGGER_CLOUD_TOKEN: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          PACKER_VERSION: ${{ steps.meta.outputs.packer_version }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/crane@v1.0.0 \
+            copy \
+            --source "$REGISTRY/$IMAGE:$GITHUB_SHA" \
+            --target "$REGISTRY/$IMAGE:packer-$PACKER_VERSION" \
+            --source-registry "$REGISTRY" \
+            --source-username "$REGISTRY_USERNAME" \
+            --source-password env://REGISTRY_PASSWORD \
+            --target-registry "$REGISTRY" \
+            --target-username "$REGISTRY_USERNAME" \
+            --target-password env://REGISTRY_PASSWORD
 
       - name: Crane re-tag :sha → :latest
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: v0.20.3
-          module: github.com/stuttgart-things/dagger/crane@v0.91.0
-          call: >-
-            copy
-            --source ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }}
-            --target ${{ env.REGISTRY }}/${{ env.IMAGE }}:latest
-            --source-registry ${{ env.REGISTRY }}
-            --source-username ${{ github.actor }}
-            --source-password env:REGISTRY_PASSWORD
-            --target-registry ${{ env.REGISTRY }}
-            --target-username ${{ github.actor }}
-            --target-password env:REGISTRY_PASSWORD
-          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        shell: bash
+        env:
+          DAGGER_CLOUD_TOKEN: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/crane@v1.0.0 \
+            copy \
+            --source "$REGISTRY/$IMAGE:$GITHUB_SHA" \
+            --target "$REGISTRY/$IMAGE:latest" \
+            --source-registry "$REGISTRY" \
+            --source-username "$REGISTRY_USERNAME" \
+            --source-password env://REGISTRY_PASSWORD \
+            --target-registry "$REGISTRY" \
+            --target-username "$REGISTRY_USERNAME" \
+            --target-password env://REGISTRY_PASSWORD
 
       - name: Publish Summary
         run: |
