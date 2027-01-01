@@ -15,7 +15,7 @@ permissions:
 jobs:
   pre-commit:
     name: Pre-commit Hooks
-    uses: stuttgart-things/github-workflow-templates/.github/workflows/call-pre-commit.yaml@c2364b5be4e58466c07066bcdf240ae1a7316d8e # v3.0.1
+    uses: stuttgart-things/github-workflow-templates/.github/workflows/call-pre-commit.yaml@cfb3016e23f3955d990d27bf42659fc94dd2749f # v3.1.0
     with:
       config-path: .pre-commit-config.yaml
       # The module bundles the hadolint static binary on PATH, so the local
